@@ -1,0 +1,22 @@
+{
+  "name": "plagiat",
+  "version": "1.0.0",
+  "description": "In-house similarity (plagiarism) check for conference submissions: within-event comparison plus OpenAlex/CORE lookup",
+  "main": "src/similarity.js",
+  "bin": {
+    "plagiat": "src/cli.js"
+  },
+  "scripts": {
+    "start": "node --env-file-if-exists=.env src/server.js",
+    "dev": "node --watch --env-file-if-exists=.env src/server.js",
+    "check": "node src/cli.js",
+    "test": "node --test"
+  },
+  "engines": {
+    "node": ">=22"
+  },
+  "dependencies": {
+    "busboy": "^1.6.0",
+    "pdf-parse": "^2.4.5"
+  }
+}

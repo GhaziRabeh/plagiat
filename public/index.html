@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Similarity check</title>
+<style>
+  :root { --ink:#1b2333; --muted:#5b6475; --line:#dde2ea; --bg:#f6f7f9; --accent:#2f5bd3;
+          --red:#b42318; --red-bg:#fde2df; --purple:#6b3fb5; --purple-bg:#ede5fb; --amber:#9a6200; --amber-bg:#fff1cf;
+          --low:#1f7a4d; --low-bg:#e3f4ea; --review:#8a5a00; --review-bg:#fdf1d8; --high:#b42318; --high-bg:#fde7e5; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width: 1100px; margin: 36px auto; padding: 0 20px; }
+  h1 { font-size: 22px; margin: 0 0 4px; }
+  h2 { font-size: 16px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 22px; }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:20px; margin-bottom:18px; }
+  .drop { border:2px dashed var(--line); border-radius:10px; padding:40px 20px; text-align:center; color:var(--muted);
+          cursor:pointer; background:#fff; transition: background .15s, border-color .15s; margin-bottom:18px; }
+  .drop:hover, .drop:focus { border-color: var(--accent); outline: none; }
+  .drop.over { border-color: var(--accent); background:#eef2fd; }
+  .drop strong { color: var(--ink); font-size: 17px; display:block; margin-bottom:4px; }
+  .drop.busy { pointer-events:none; opacity:.7; }
+  .spinner { display:inline-block; width:16px; height:16px; border:2px solid var(--line); border-top-color:var(--accent);
+             border-radius:50%; animation: spin .8s linear infinite; vertical-align:-3px; margin-right:6px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .stats { display:grid; grid-template-columns: 1fr 1fr; gap:18px; }
+  .stat .label { font-size:13px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.02em; }
+  .stat .num { font-size:44px; font-weight:700; line-height:1.1; margin:6px 0; }
+  .stat .num.red { color: var(--red); }
+  .stat .num.amber { color: var(--amber); }
+  .stat .num.na { color: var(--muted); font-size:28px; }
+  .stat p { margin:6px 0 0; font-size:13px; color:var(--muted); }
+  .meter { height:8px; background:var(--bg); border-radius:4px; overflow:hidden; }
+  .meter span { display:block; height:100%; }
+  .badge { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:700; text-transform:uppercase; vertical-align:middle; }
+  .low { color:var(--low); background:var(--low-bg); }
+  .review, .medium { color:var(--review); background:var(--review-bg); }
+  .high { color:var(--high); background:var(--high-bg); }
+  .meta { color:var(--muted); font-size:14px; }
+  .meta b { color: var(--ink); }
+
+  .src { border:1px solid var(--line); border-radius:8px; margin-bottom:12px; }
+  .src-head { display:grid; grid-template-columns: 70px 1fr auto; gap:12px; align-items:start; padding:12px 14px; cursor:pointer; }
+  .src-head:hover { background: #fafbfc; }
+  .src-head .pct { font-weight:700; font-size:18px; color: var(--red); }
+  .src-head .pct small { display:block; font-size:11px; font-weight:600; color: var(--muted); }
+  .src-head .title { font-weight:600; }
+  .src-head a { color: var(--accent); font-size:13px; word-break: break-all; font-weight:400; }
+  .tag { font-size:11px; color:var(--muted); border:1px solid var(--line); border-radius:4px; padding:1px 6px; white-space:nowrap; }
+  .toggle { font-size:13px; color:var(--accent); white-space:nowrap; }
+  .passages { border-top:1px solid var(--line); padding:12px 14px; display:none; }
+  .src.open .passages { display:block; }
+  .pair { display:grid; grid-template-columns: 1fr 1fr; gap:12px; margin-bottom:14px; }
+  .pair > div { background: var(--bg); border-radius:6px; padding:10px 12px; font-size:14px; line-height:1.6; }
+  .pair .cap { font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); margin-bottom:4px; }
+  mark.copy { background: var(--red-bg); color: var(--red); font-weight:600; padding:0 1px; border-radius:2px; }
+  mark.ai { background: var(--amber-bg); color: var(--amber); border-bottom:2px solid #e2a400; padding:0 1px; border-radius:2px; }
+  mark.copy.ai, mark.rw.ai { border-bottom:2px solid #e2a400; }
+  mark.rw { background: var(--purple-bg); color: var(--purple); padding:0 1px; border-radius:2px; }
+  mark.syn { background: var(--purple-bg); color: var(--purple); font-weight:700; text-decoration: underline; padding:0 1px; border-radius:2px; }
+  .breakdown { display:flex; gap:18px; flex-wrap:wrap; font-size:14px; margin-top:8px; }
+  .breakdown b.red { color: var(--red); } .breakdown b.purple { color: var(--purple); }
+  .meter { display:flex; }
+  .sub-h { font-size:12px; font-weight:700; text-transform:uppercase; color:var(--muted); margin:6px 0 8px; }
+  .swaps { display:flex; flex-wrap:wrap; gap:6px; margin:-6px 0 14px; }
+  .swap { font-size:12px; background:var(--purple-bg); color:var(--purple); border-radius:999px; padding:2px 9px; }
+
+  .legend { display:flex; gap:16px; flex-wrap:wrap; font-size:13px; color:var(--muted); margin-bottom:10px; align-items:center; }
+  .legend label { display:flex; gap:6px; align-items:center; cursor:pointer; }
+  .doc { white-space: pre-wrap; font-family: Georgia, "Times New Roman", serif; font-size:15px; line-height:1.7;
+         max-height: 640px; overflow:auto; border:1px solid var(--line); border-radius:6px; padding:16px 18px; background:#fff; }
+  .doc.hide-copy mark.copy { background:none; color:inherit; font-weight:inherit; }
+  .doc.hide-ai mark.ai { background:none; color:inherit; border-bottom:0; }
+  .doc.hide-ai mark.copy.ai, .doc.hide-ai mark.rw.ai { border-bottom:0; }
+  .doc.hide-rw mark.rw { background:none; color:inherit; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; margin-top:8px; }
+  .chip { font-size:12px; background:var(--amber-bg); color:var(--amber); border-radius:999px; padding:2px 9px; }
+  .warn { color:var(--muted); font-size:13px; margin:8px 0 0; }
+  .err { color:var(--red); }
+  .history div { display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid var(--line); font-size:14px; }
+  .history div:last-child { border-bottom:0; }
+  @media (max-width: 760px) { .stats, .pair { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<main>
+  <h1>Similarity check</h1>
+  <p class="sub">Upload a paper (PDF). It is compared with the papers uploaded before and with open-access papers: text copied word for word, and sentences reworded with words of the same meaning.</p>
+
+  <div id="drop" class="drop" tabindex="0" role="button" aria-label="Upload a PDF">
+    <strong>Click to choose a PDF</strong>
+    <span>or drop it here</span>
+  </div>
+  <input id="file" type="file" accept="application/pdf,.pdf" hidden>
+
+  <div id="result"></div>
+
+  <section id="historyCard" class="card" hidden>
+    <h2>Checked in this session</h2>
+    <div id="history" class="history"></div>
+  </section>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const drop = $('drop');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const idle = drop.innerHTML;
+const levelText = l => (l === 'review' ? 'to review' : l);
+const whereText = k => (k === 'event' ? 'Uploaded before' : k === 'core' ? 'CORE' : 'OpenAlex');
+
+drop.addEventListener('click', () => $('file').click());
+drop.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('file').click(); } });
+$('file').addEventListener('change', e => { check(e.target.files[0]); e.target.value = ''; });
+['dragenter', 'dragover'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.add('over'); }));
+['dragleave', 'drop'].forEach(t => drop.addEventListener(t, e => { e.preventDefault(); drop.classList.remove('over'); }));
+drop.addEventListener('drop', e => check(e.dataTransfer.files[0]));
+
+async function check(file) {
+  if (!file) return;
+  const out = $('result');
+  if (!/\.pdf$/i.test(file.name) && file.type !== 'application/pdf') {
+    out.innerHTML = '<div class="card err">This file is not a PDF.</div>'; return;
+  }
+  drop.classList.add('busy');
+  drop.innerHTML = `<strong><span class="spinner"></span>Checking ${esc(file.name)}…</strong><span>This can take a few seconds.</span>`;
+
+  const fd = new FormData();
+  fd.append('paperId', file.name.replace(/\.pdf$/i, ''));
+  fd.append('event', 'test');
+  fd.append('file', file);
+  try {
+    const res = await fetch('/check', { method: 'POST', body: fd });
+    const r = await res.json().catch(() => ({ error: 'Invalid response from the server' }));
+    if (!res.ok) throw new Error(res.status === 401
+      ? 'The server refused the request. Open this page at http://localhost:4100 on the same computer as the server.'
+      : r.error || res.statusText);
+    show(file.name, r);
+  } catch (err) {
+    out.innerHTML = `<div class="card err">${esc(err.message)}</div>`;
+  } finally {
+    drop.classList.remove('busy');
+    drop.innerHTML = idle;
+  }
+}
+
+// Paper text with copied parts (red) and AI-style phrases (amber) marked.
+function markedText(text, highlights, phrases, sources) {
+  const points = new Set([0, text.length]);
+  highlights.forEach(h => { points.add(h.start); points.add(h.end); });
+  phrases.forEach(p => { points.add(p.start); points.add(p.end); });
+  const pts = [...points].sort((a, b) => a - b);
+  let html = '';
+  let hi = 0, pi = 0;
+  const hs = [...highlights].sort((a, b) => a.start - b.start);
+  const ps = [...phrases].sort((a, b) => a.start - b.start);
+  for (let i = 0; i < pts.length - 1; i++) {
+    const a = pts[i], b = pts[i + 1];
+    while (hi < hs.length && hs[hi].end <= a) hi++;
+    while (pi < ps.length && ps[pi].end <= a) pi++;
+    const h = hi < hs.length && hs[hi].start <= a && hs[hi].end >= b ? hs[hi] : null;
+    const p = pi < ps.length && ps[pi].start <= a && ps[pi].end >= b ? ps[pi] : null;
+    const t = esc(text.slice(a, b));
+    if (!h && !p) { html += t; continue; }
+    const kind = h ? (h.type === 'reworded' ? 'rw' : 'copy') : '';
+    const cls = [kind, p ? 'ai' : ''].join(' ').trim();
+    const title = h ? `${kind === 'rw' ? 'Reworded from' : 'Copied from'}: ${sources[h.source]?.title || ''}` : 'Phrase often overused by AI';
+    const data = h ? ` data-src="${h.source}"` : '';
+    html += `<mark class="${cls}" title="${esc(title)}"${data}>${t}</mark>`;
+  }
+  return html;
+}
+
+// m: 1 = same word (red), 2 = other word with the same meaning (purple)
+const segHtml = segs => segs.map(s => (s.m === 2 ? `<mark class="syn">${esc(s.t)}</mark>`
+  : s.m ? `<mark class="copy">${esc(s.t)}</mark>` : esc(s.t))).join('');
+
+function show(name, r) {
+  const ai = r.ai || {};
+  const aiPct = ai.score == null ? null : ai.score;
+
+  const sourcesHtml = r.sources.map((s, i) => {
+    const title = s.title.replace(/^\[Same event\]\s*/, '');
+    const link = /^https?:/.test(s.url) ? `<div><a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.url)}</a></div>` : '';
+    const passages = (s.passages || []).map((p, j) => `
+      <div class="pair">
+        <div><div class="cap">Your paper · passage ${j + 1} (${p.words} words)</div>${segHtml(p.input)}</div>
+        <div><div class="cap">Original source</div>${segHtml(p.source)}</div>
+      </div>`).join('');
+    const reworded = (s.reworded || []).map((p, j) => `
+      <div class="pair">
+        <div><div class="cap">Your paper · reworded sentence ${j + 1} (${p.similarity}% same meaning)</div>${segHtml(p.input)}</div>
+        <div><div class="cap">Original source</div>${segHtml(p.source)}</div>
+      </div>
+      ${p.synonyms.length ? `<div class="swaps">${p.synonyms.map(w => `<span class="swap">${esc(w.input)} ≈ ${esc(w.source)}</span>`).join('')}</div>` : ''}`).join('');
+    const body = (passages ? `<div class="sub-h">Copied word for word</div>${passages}` : '')
+      + (reworded ? `<div class="sub-h">Reworded: same meaning, other words</div>${reworded}` : '');
+    const total = s.similarity ?? s.score;
+    return `
+      <div class="src${i === 0 ? ' open' : ''}" id="src-${i}">
+        <div class="src-head" onclick="this.parentNode.classList.toggle('open')">
+          <div class="pct">${total}%<small>similar</small></div>
+          <div><div class="title">${esc(title)}</div>${link}
+            <div class="meta">Copied ${s.score}% (${s.matchedWords} words, ${(s.passages || []).length} passage(s)) · reworded ${s.rewordedScore ?? 0}% (${(s.reworded || []).length} sentence(s)) · ${s.sourceCoverage}% of this source copied</div></div>
+          <div><span class="tag">${whereText(s.kind)}</span><div class="toggle">passages ▾</div></div>
+        </div>
+        <div class="passages">${body || '<p class="meta">No passage to show.</p>'}</div>
+      </div>`;
+  }).join('');
+
+  const sim = r.similarity || { score: r.score, level: r.level };
+  const rw = r.reworded || { score: 0, words: 0 };
+  const chips = (ai.signals?.topPhrases || []).map(p => `<span class="chip">${esc(p.phrase)} ×${p.count}</span>`).join('');
+
+  $('result').innerHTML = `
+    <section class="card">
+      <div class="meta" style="margin-bottom:14px">
+        <div><b>${esc(name)}</b></div>
+        ${r.title ? `<div>Title found: ${esc(r.title)}</div>` : ''}
+        ${r.keywords?.length ? `<div>Keywords found: ${esc(r.keywords.join(', '))}</div>` : ''}
+        <div>Compared with ${r.checked.eventPapers} paper(s) uploaded before and ${r.checked.externalSources} open-access paper(s).</div>
+      </div>
+      <div class="stats">
+        <div class="stat">
+          <div class="label">Similarity (plagiarism)</div>
+          <div class="num red">${sim.score}% <span class="badge ${sim.level}">${levelText(sim.level)}</span></div>
+          <div class="meter"><span style="width:${Math.min(100, r.score)}%;background:var(--red)"></span><span style="width:${Math.min(100 - r.score, rw.score)}%;background:var(--purple)"></span></div>
+          <div class="breakdown">
+            <span>Copied word for word: <b class="red">${r.score}%</b></span>
+            <span>Reworded, same meaning: <b class="purple">${rw.score}%</b></span>
+          </div>
+          <p>${r.matchedWords + rw.words} of ${r.words} meaningful words match ${r.sources.length} source(s): ${r.matchedWords} copied (red), ${rw.words} in reworded sentences (purple).</p>
+        </div>
+        <div class="stat">
+          <div class="label">AI-style estimate</div>
+          ${aiPct == null
+            ? `<div class="num na">n/a</div><p>${esc(ai.note || '')}</p>`
+            : `<div class="num amber">${aiPct}% <span class="badge ${ai.level}">${ai.level}</span></div>
+               <div class="meter"><span style="width:${aiPct}%;background:#e2a400"></span></div>
+               <p>${ai.signals.aiPhrases} phrase(s) often overused by AI (${ai.signals.aiPhrasesPer1000Words} per 1000 words)${ai.signals.sentenceLengthVariation != null ? `, sentence length variation ${ai.signals.sentenceLengthVariation} (people usually vary more than 0.5)` : ''}.</p>
+               <p><b>Estimate only, not proof.</b> No tool reliably detects AI writing, and these signals also appear in text written by people.</p>
+               ${chips ? `<div class="chips">${chips}</div>` : ''}`}
+        </div>
+      </div>
+      ${r.warnings.map(w => `<p class="warn">Note: ${esc(w)}</p>`).join('')}
+    </section>
+
+    <section class="card">
+      <h2>Matching sources: your text and the original side by side</h2>
+      ${sourcesHtml || '<p>No matching source found.</p>'}
+    </section>
+
+    <section class="card">
+      <h2>Your paper</h2>
+      <div class="legend">
+        <label><input type="checkbox" id="showCopy" checked> <mark class="copy">copied word for word</mark></label>
+        <label><input type="checkbox" id="showRw" checked> <mark class="rw">reworded (same meaning)</mark></label>
+        <label><input type="checkbox" id="showAi" checked> <mark class="ai">phrases often overused by AI</mark></label>
+        <span>Hover a marked passage to see its source, click it to open the source.</span>
+      </div>
+      <div id="doc" class="doc">${markedText(r.text || '', r.highlights || [], ai.phrases || [], r.sources)}</div>
+    </section>`;
+
+  $('showCopy').addEventListener('change', e => $('doc').classList.toggle('hide-copy', !e.target.checked));
+  $('showRw').addEventListener('change', e => $('doc').classList.toggle('hide-rw', !e.target.checked));
+  $('showAi').addEventListener('change', e => $('doc').classList.toggle('hide-ai', !e.target.checked));
+  $('doc').addEventListener('click', e => {
+    const m = e.target.closest('mark[data-src]');
+    if (!m) return;
+    const card = $(`src-${m.dataset.src}`);
+    card.classList.add('open');
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  });
+
+  $('historyCard').hidden = false;
+  $('history').insertAdjacentHTML('afterbegin',
+    `<div><span>${esc(name)}</span><span>Similarity <strong>${sim.score}%</strong> (copied ${r.score}%, reworded ${rw.score}%) · AI-style ${aiPct == null ? 'n/a' : `<strong>${aiPct}%</strong>`}</span></div>`);
+  $('result').scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+</script>
+</body>
+</html>
