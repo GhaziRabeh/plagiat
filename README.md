@@ -60,6 +60,10 @@ node src/cli.js ./papers --json
 
 Auth header: `Authorization: Bearer <SIMILARITY_API_KEY>` (or `x-api-key`).
 
+**Interactive documentation:** open http://localhost:4100/docs. Every endpoint is listed with its fields, responses and a real example, plus a *Try it* form (upload a PDF, see the JSON and a summary) and the matching `curl` command. The OpenAPI 3 spec is at http://localhost:4100/openapi.json; import it into Postman, Insomnia or Swagger. Both pages are public; the API calls still need the key, except from the server's own computer.
+
+To show it to the team, run the server on one computer and share `http://<that computer's IP>:4100/docs` and the API key. Windows may ask to allow Node.js through the firewall the first time (allow it on private networks only).
+
 ### `POST /check`
 
 multipart/form-data, or a raw `application/pdf` body with the fields as query parameters.

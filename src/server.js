@@ -7,6 +7,7 @@
 //   DELETE /papers/:event/:paperId   forget a stored paper (withdrawn submission)
 //   GET  /health
 //   GET  /                 test page (upload a PDF in the browser)
+//   GET  /docs             API documentation with "Try it" (spec: GET /openapi.json)
 //
 // Auth: "Authorization: Bearer <SIMILARITY_API_KEY>" or "x-api-key: <key>" (required if the key is set).
 
@@ -130,14 +131,24 @@ async function handleEvent(req, res) {
 
 
 
+// Public pages (no key): the test page, the API documentation and its OpenAPI spec.
+const HTML = 'text/html; charset=utf-8';
+const PAGES = {
+  '/': ['index.html', HTML],
+  '/index.html': ['index.html', HTML],
+  '/docs': ['docs.html', HTML],
+  '/openapi.json': ['openapi.json', 'application/json; charset=utf-8'],
+};
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
     if (req.method === 'GET' && url.pathname === '/health') return send(res, 200, { ok: true });
     if (req.method === 'GET' && url.pathname === '/favicon.ico') { res.writeHead(204); return res.end(); }
-    if (req.method === 'GET' && (url.pathname === '/' || url.pathname === '/index.html')) {
-      res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
-      return fs.createReadStream(path.join(__dirname, '..', 'public', 'index.html')).pipe(res);
+    const page = req.method === 'GET' && PAGES[url.pathname];
+    if (page) {
+      res.writeHead(200, { 'Content-Type': page[1] });
+      return fs.createReadStream(path.join(__dirname, '..', 'public', page[0])).pipe(res);
     }
     if (!authorized(req)) return send(res, 401, { error: 'Unauthorized' });
 

@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Similarity check API</title>
+<style>
+  :root { --ink:#1b2333; --muted:#5b6475; --line:#dde2ea; --bg:#f6f7f9; --accent:#2f5bd3; --code:#0f172a;
+          --get:#1f7a4d; --post:#2f5bd3; --delete:#b42318; --red:#b42318; --purple:#6b3fb5; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:15px/1.55 system-ui, -apple-system, "Segoe UI", sans-serif; color:var(--ink); background:var(--bg); }
+  .wrap { display:grid; grid-template-columns: 240px 1fr; max-width: 1180px; margin: 0 auto; gap: 28px; padding: 28px 20px; }
+  main { min-width: 0; }
+  nav { position: sticky; top: 20px; align-self: start; font-size:14px; }
+  nav a { display:block; color:var(--ink); text-decoration:none; padding:4px 0; }
+  nav a:hover { color: var(--accent); }
+  nav .grp { font-size:11px; font-weight:700; text-transform:uppercase; color:var(--muted); margin:16px 0 4px; }
+  h1 { font-size:26px; margin:0 0 6px; }
+  h2 { font-size:18px; margin:0 0 8px; }
+  h3 { font-size:13px; text-transform:uppercase; letter-spacing:.03em; color:var(--muted); margin:18px 0 8px; }
+  p { margin: 0 0 10px; }
+  a { color: var(--accent); }
+  .card { background:#fff; border:1px solid var(--line); border-radius:10px; padding:20px 22px; margin-bottom:20px; }
+  .lead { color:var(--muted); max-width: 760px; }
+  .method { display:inline-block; min-width:62px; text-align:center; font:700 12px/1 ui-monospace, Consolas, monospace; color:#fff;
+            padding:5px 8px; border-radius:5px; margin-right:8px; vertical-align: 2px; }
+  .GET { background:var(--get); } .POST { background:var(--post); } .DELETE { background:var(--delete); }
+  .path { font: 600 16px ui-monospace, Consolas, monospace; }
+  code, pre { font-family: ui-monospace, Consolas, monospace; font-size: 13px; }
+  :not(pre) > code { background:#eef1f6; padding:1px 5px; border-radius:4px; }
+  pre { background: var(--code); color:#e2e8f0; padding:14px 16px; border-radius:8px; overflow:auto; max-height: 460px; margin:0; position:relative; }
+  table { width:100%; border-collapse: collapse; font-size:14px; }
+  th, td { text-align:left; padding:7px 8px; border-bottom:1px solid var(--line); vertical-align: top; }
+  th { font-size:12px; color:var(--muted); text-transform:uppercase; }
+  td.n { font-family: ui-monospace, Consolas, monospace; white-space:nowrap; }
+  .req { color: var(--red); font-size:11px; font-weight:700; margin-left:4px; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .tabs { display:flex; gap:4px; margin-bottom:-1px; }
+  .tabs button { border:1px solid var(--line); border-bottom:0; background:var(--bg); padding:6px 12px; border-radius:6px 6px 0 0; cursor:pointer; font-size:13px; }
+  .tabs button.on { background: var(--code); color:#fff; border-color: var(--code); }
+  .try { background: #f9fafc; border:1px solid var(--line); border-radius:8px; padding:14px 16px; }
+  .try label { display:grid; grid-template-columns: 120px 1fr; gap:10px; align-items:center; margin-bottom:8px; font-size:14px; }
+  .try label span { font-family: ui-monospace, Consolas, monospace; font-size:13px; }
+  input[type=text], input[type=password], select { width:100%; padding:7px 9px; border:1px solid var(--line); border-radius:6px; font: inherit; font-size:14px; background:#fff; }
+  .btn { background: var(--accent); color:#fff; border:0; border-radius:6px; padding:8px 16px; font-weight:600; cursor:pointer; font-size:14px; }
+  .btn:disabled { opacity:.6; cursor:wait; }
+  .btn.ghost { background:#fff; color:var(--accent); border:1px solid var(--line); }
+  .copy { position:absolute; top:8px; right:8px; background:#334155; color:#e2e8f0; border:0; border-radius:4px; font-size:11px; padding:3px 8px; cursor:pointer; }
+  .status { font-weight:700; margin: 12px 0 6px; font-size:14px; }
+  .ok { color: var(--get); } .bad { color: var(--red); }
+  .summary { display:flex; flex-wrap:wrap; gap:10px; margin:8px 0 10px; }
+  .pill { background:#eef1f6; border-radius:999px; padding:3px 11px; font-size:13px; }
+  .pill b.r { color: var(--red); } .pill b.p { color: var(--purple); }
+  .keybar { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .keybar input { max-width: 380px; }
+  .schema-row td:first-child { padding-left: calc(8px + var(--d, 0) * 18px); }
+  details summary { cursor:pointer; color: var(--accent); font-size:14px; margin: 6px 0; }
+  @media (max-width: 860px) { .wrap { grid-template-columns: 1fr; } nav { position: static; } }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <nav id="nav"></nav>
+  <main>
+    <section class="card">
+      <h1 id="title">Similarity check API</h1>
+      <p class="lead" id="desc"></p>
+      <p class="muted">Machine-readable spec: <a href="/openapi.json" target="_blank">/openapi.json</a> (OpenAPI 3; imports into Postman, Insomnia or Swagger). Test page for people: <a href="/">/</a>.</p>
+      <h3>Authentication</h3>
+      <p>Send the key in <code>Authorization: Bearer &lt;key&gt;</code> or <code>x-api-key: &lt;key&gt;</code>. Requests from the server's own computer need no key. Teammates on other computers need the key from the person who runs the server.</p>
+      <div class="keybar">
+        <input id="key" type="password" placeholder="API key (leave empty on the server's computer)" autocomplete="off">
+        <label class="muted"><input type="checkbox" id="showKey"> show</label>
+        <span class="muted" id="health">Checking the service…</span>
+      </div>
+      <h3>How a check works</h3>
+      <p>The PDF text is extracted and the references are cut. It is compared with the earlier papers of the same <code>event</code> and with open-access papers found in OpenAlex and CORE by title and keywords. Two checks run:</p>
+      <ul>
+        <li><b style="color:var(--red)">Copied word for word</b>: runs of 8 or more identical meaningful words (5-word shingles, winnowing fingerprints).</li>
+        <li><b style="color:var(--purple)">Reworded</b>: sentences sharing at least 60 % of their meanings after stemming and synonym groups (e.g. <i>use</i> = <i>employ</i>, <i>robust</i> = <i>resilient</i>).</li>
+      </ul>
+      <p>The main number is <code>similarity.score</code> = copied + reworded. Levels: <code>low</code> &lt; 15 %, <code>review</code> 15 to 30 %, <code>high</code> &gt; 30 %.</p>
+      <p class="muted">Tip for a demo: use the event <code>demo</code>, upload <code>samples/P1-original.pdf</code>, then <code>P2-copy.pdf</code> (copied) and <code>P4-reworded.pdf</code> (reworded with synonyms).</p>
+    </section>
+    <div id="endpoints"><div class="card muted">Loading the API description…</div></div>
+  </main>
+</div>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;' }[c]));
+const ORIGIN = location.origin;
+let SPEC;
+
+// ---- API key (kept for this browser tab only) ----
+$('#key').value = sessionStorage.getItem('similarityKey') || '';
+$('#key').addEventListener('input', e => { sessionStorage.setItem('similarityKey', e.target.value.trim()); refreshCurls(); });
+$('#showKey').addEventListener('change', e => { $('#key').type = e.target.checked ? 'text' : 'password'; });
+const authHeaders = () => { const k = $('#key').value.trim(); return k ? { Authorization: `Bearer ${k}` } : {}; };
+
+fetch('/health').then(r => r.json()).then(() => { $('#health').innerHTML = '<b class="ok">● Service running</b>'; })
+  .catch(() => { $('#health').innerHTML = '<b class="bad">● Service not reachable</b>'; });
+
+// ---- spec helpers ----
+const ref = o => (o && o.$ref ? o.$ref.split('/').slice(1).reduce((a, k) => a[k], SPEC) : o);
+const typeOf = s => { s = ref(s) || {}; if (s.type === 'array') return `${typeOf(s.items)}[]`; return s.enum ? s.enum.map(v => JSON.stringify(v)).join(' | ') : (s.format === 'binary' ? 'file' : s.type || 'object'); };
+
+function schemaRows(schema, depth = 0, seen = new Set()) {
+  schema = ref(schema) || {};
+  if (schema.type === 'array') schema = ref(schema.items) || {};
+  const props = schema.properties || {};
+  const req = new Set(schema.required || []);
+  let html = '';
+  for (const [name, raw] of Object.entries(props)) {
+    const p = ref(raw);
+    html += `<tr class="schema-row" style="--d:${depth}"><td class="n">${esc(name)}${req.has(name) ? '<span class="req">required</span>' : ''}</td>
+      <td class="n">${esc(typeOf(raw))}</td><td>${esc(p.description || '')}${p.default !== undefined ? ` <span class="muted">Default: ${esc(p.default)}</span>` : ''}</td></tr>`;
+    const inner = p.type === 'array' ? ref(p.items) : p;
+    const key = raw.$ref || (raw.items && raw.items.$ref);
+    if (inner && inner.properties && depth < 3 && !(key && seen.has(key))) {
+      const s2 = new Set(seen); if (key) s2.add(key);
+      html += schemaRows(inner, depth + 1, s2);
+    }
+  }
+  return html;
+}
+const fieldTable = rows => rows ? `<table><tr><th>Field</th><th>Type</th><th>Description</th></tr>${rows}</table>` : '';
+
+// ---- render ----
+fetch('/openapi.json').then(r => r.json()).then(spec => { SPEC = spec; render(); })
+  .catch(e => { $('#endpoints').innerHTML = `<div class="card bad">Could not load /openapi.json: ${esc(e.message)}</div>`; });
+
+const ops = [];
+function render() {
+  $('#title').textContent = SPEC.info.title;
+  $('#desc').textContent = SPEC.info.description;
+  for (const [path, item] of Object.entries(SPEC.paths)) {
+    for (const [method, op] of Object.entries(item)) ops.push({ path, method: method.toUpperCase(), op, id: `${method}-${path}`.replace(/[^a-z0-9]+/gi, '-') });
+  }
+  const groups = {};
+  ops.forEach(o => (groups[o.op.tags?.[0] || 'Other'] ||= []).push(o));
+  $('#nav').innerHTML = `<a href="#title"><b>Overview</b></a>` + Object.entries(groups).map(([g, list]) =>
+    `<div class="grp">${esc(g)}</div>` + list.map(o => `<a href="#${o.id}"><span class="method ${o.method}" style="min-width:52px;font-size:10px;padding:3px 5px">${o.method}</span>${esc(o.path)}</a>`).join('')).join('');
+  $('#endpoints').innerHTML = ops.map(renderOp).join('');
+  ops.forEach(wireOp);
+  refreshCurls();
+}
+
+function inputsOf(o) {
+  const list = [];
+  for (const p of o.op.parameters || []) list.push({ name: p.name, in: p.in, required: p.required, example: p.example ?? '', desc: p.schema?.description || '' });
+  const content = o.op.requestBody?.content || {};
+  const mt = content['multipart/form-data'] ? 'multipart/form-data' : content['application/json'] ? 'application/json' : null;
+  if (mt) {
+    const s = ref(content[mt].schema);
+    const req = new Set(s.required || []);
+    for (const [name, raw] of Object.entries(s.properties || {})) {
+      const p = ref(raw);
+      list.push({ name, in: mt === 'multipart/form-data' ? 'form' : 'json', required: req.has(name), example: p.example ?? (p.default ?? ''), file: p.format === 'binary', enum: p.enum });
+    }
+  }
+  return { list, mt };
+}
+
+function renderOp(o) {
+  const { list, mt } = inputsOf(o);
+  const params = (o.op.parameters || []).map(p => `<tr><td class="n">${esc(p.name)}${p.required ? '<span class="req">required</span>' : ''}</td><td class="n">${esc(p.in)}</td><td>${esc(p.description || p.schema?.description || '')}</td></tr>`).join('');
+  const body = mt ? ref(o.op.requestBody.content[mt].schema) : null;
+  const altTypes = Object.keys(o.op.requestBody?.content || {}).filter(t => t !== mt);
+  const responses = Object.entries(o.op.responses || {}).map(([code, r]) => {
+    r = ref(r);
+    const c = r.content?.['application/json'];
+    return { code, desc: r.description, example: c?.example, schema: c?.schema };
+  });
+  const okResp = responses.find(r => r.code.startsWith('2'));
+  const form = list.map(f => `
+    <label><span>${esc(f.name)}${f.required ? ' *' : ''}</span>
+      ${f.file ? `<input type="file" data-f="${esc(f.name)}" accept="application/pdf,.pdf">`
+        : f.enum ? `<select data-f="${esc(f.name)}">${f.enum.map(v => `<option${String(v) === String(f.example) ? ' selected' : ''}>${esc(v)}</option>`).join('')}</select>`
+        : `<input type="text" data-f="${esc(f.name)}" value="${esc(f.name === 'event' ? 'demo' : f.example)}">`}
+    </label>`).join('');
+
+  return `
+  <section class="card" id="${o.id}">
+    <h2><span class="method ${o.method}">${o.method}</span><span class="path">${esc(o.path)}</span></h2>
+    <p><b>${esc(o.op.summary || '')}</b></p>
+    ${o.op.description ? `<p class="muted" style="font-size:14px">${esc(o.op.description)}</p>` : ''}
+    ${params ? `<h3>Path parameters</h3><table><tr><th>Name</th><th>In</th><th>Description</th></tr>${params}</table>` : ''}
+    ${body ? `<h3>Request body <span class="muted" style="text-transform:none">(${esc(mt)}${altTypes.length ? `, or ${esc(altTypes.join(', '))}` : ''})</span></h3>${fieldTable(schemaRows(body))}` : ''}
+    <h3>Responses</h3>
+    <table><tr><th>Status</th><th>Meaning</th></tr>${responses.map(r => `<tr><td class="n">${esc(r.code)}</td><td>${esc(r.desc)}</td></tr>`).join('')}</table>
+    ${okResp?.schema ? `<details><summary>Response fields</summary>${fieldTable(schemaRows(okResp.schema))}</details>` : ''}
+    ${okResp?.example ? `<details><summary>Example response</summary><pre>${esc(JSON.stringify(okResp.example, null, 2))}</pre></details>` : ''}
+
+    <h3>Try it</h3>
+    <div class="try">
+      ${form}
+      <div style="display:flex;gap:8px;align-items:center;margin-top:6px">
+        <button class="btn" data-run>Send request</button>
+        ${o.method === 'POST' && o.path === '/check' ? '<span class="muted">1 to 10 s; set external to false for a faster demo.</span>' : ''}
+      </div>
+      <h3 style="margin-top:14px">curl</h3>
+      <pre data-curl></pre>
+      <div data-out></div>
+    </div>
+  </section>`;
+}
+
+function values(o, sec) {
+  const v = {};
+  sec.querySelectorAll('[data-f]').forEach(el => { v[el.dataset.f] = el.type === 'file' ? el.files[0] : el.value.trim(); });
+  return v;
+}
+function urlOf(o, v) {
+  let p = o.path;
+  for (const prm of o.op.parameters || []) if (prm.in === 'path') p = p.replace(`{${prm.name}}`, encodeURIComponent(v[prm.name] || `{${prm.name}}`));
+  return p;
+}
+const shq = s => `'${String(s).replace(/'/g, `'\\''`)}'`;
+
+function curlOf(o, sec) {
+  const v = values(o, sec);
+  const { list, mt } = inputsOf(o);
+  const key = $('#key').value.trim();
+  const parts = [`curl -X ${o.method} ${shq(ORIGIN + urlOf(o, v))}`];
+  if (key || o.op.security?.length !== 0) parts.push(`-H ${shq(`Authorization: Bearer ${key ? '<your key>' : '<key, not needed on the server computer>'}`)}`);
+  if (mt === 'multipart/form-data') {
+    for (const f of list) {
+      if (f.file) parts.push(`-F ${shq(`${f.name}=@${v[f.name]?.name || 'paper.pdf'}`)}`);
+      else if (v[f.name]) parts.push(`--form-string ${shq(`${f.name}=${v[f.name]}`)}`);
+    }
+  } else if (mt === 'application/json') {
+    const body = {}; list.filter(f => f.in === 'json' && v[f.name]).forEach(f => { body[f.name] = v[f.name]; });
+    parts.push(`-H 'Content-Type: application/json'`, `-d ${shq(JSON.stringify(body))}`);
+  }
+  return parts.join(' \\\n  ');
+}
+function refreshCurls() {
+  ops.forEach(o => { const sec = document.getElementById(o.id); if (sec) sec.querySelector('[data-curl]').textContent = curlOf(o, sec); });
+}
+
+function wireOp(o) {
+  const sec = document.getElementById(o.id);
+  sec.querySelectorAll('[data-f]').forEach(el => el.addEventListener(el.type === 'file' ? 'change' : 'input', refreshCurls));
+  sec.querySelector('[data-run]').addEventListener('click', () => run(o, sec));
+}
+
+function summaryOf(r) {
+  if (!r || typeof r !== 'object' || !('similarity' in r || 'pairs' in r)) return '';
+  if (r.pairs) return `<div class="summary"><span class="pill">${r.papers} paper(s) in <b>${esc(r.event)}</b></span><span class="pill">${r.pairs.length} matching pair(s)</span></div>`;
+  const s = r.similarity || {};
+  return `<div class="summary">
+    <span class="pill">Similarity <b>${s.score}%</b> (${esc(s.level)})</span>
+    <span class="pill">Copied <b class="r">${r.score}%</b></span>
+    <span class="pill">Reworded <b class="p">${r.reworded?.score ?? 0}%</b></span>
+    <span class="pill">${r.sources.length} source(s)</span>
+    <span class="pill">AI-style ${r.ai?.score == null ? 'n/a' : `${r.ai.score}%`}</span>
+  </div>`;
+}
+
+async function run(o, sec) {
+  const v = values(o, sec);
+  const { list, mt } = inputsOf(o);
+  const out = sec.querySelector('[data-out]');
+  const missing = list.filter(f => f.required && !v[f.name]).map(f => f.name);
+  if (missing.length) { out.innerHTML = `<p class="status bad">Fill in: ${esc(missing.join(', '))}</p>`; return; }
+  const init = { method: o.method, headers: authHeaders() };
+  if (mt === 'multipart/form-data') {
+    const fd = new FormData();
+    list.forEach(f => { if (v[f.name]) fd.append(f.name, v[f.name]); });
+    init.body = fd;
+  } else if (mt === 'application/json') {
+    const body = {}; list.filter(f => f.in === 'json' && v[f.name]).forEach(f => { body[f.name] = v[f.name]; });
+    init.headers['Content-Type'] = 'application/json';
+    init.body = JSON.stringify(body);
+  }
+  const btn = sec.querySelector('[data-run]');
+  btn.disabled = true; btn.textContent = 'Sending…';
+  const t0 = performance.now();
+  try {
+    const res = await fetch(urlOf(o, v), init);
+    const ms = Math.round(performance.now() - t0);
+    const txt = await res.text();
+    let data; try { data = JSON.parse(txt); } catch { data = txt; }
+    // the extracted text can be long: shorten it in the view
+    const view = data && typeof data === 'object' && typeof data.text === 'string' && data.text.length > 300
+      ? { ...data, text: `${data.text.slice(0, 300)}… (${data.text.length} characters)` } : data;
+    const hint = res.status === 401 ? '<p class="muted">Enter the API key at the top of the page.</p>' : '';
+    out.innerHTML = `<p class="status ${res.ok ? 'ok' : 'bad'}">${res.status} ${esc(res.statusText)} · ${ms} ms</p>${hint}${summaryOf(data)}
+      <div style="position:relative"><button class="copy" type="button">copy JSON</button><pre>${esc(typeof view === 'string' ? view : JSON.stringify(view, null, 2))}</pre></div>`;
+    out.querySelector('.copy').addEventListener('click', e => { navigator.clipboard.writeText(typeof data === 'string' ? data : JSON.stringify(data, null, 2)); e.target.textContent = 'copied'; });
+  } catch (e) {
+    out.innerHTML = `<p class="status bad">Request failed: ${esc(e.message)}</p>`;
+  } finally {
+    btn.disabled = false; btn.textContent = 'Send request';
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,789 @@
+{
+  "openapi": "3.0.3",
+  "info": {
+    "title": "Similarity check API",
+    "version": "1.0.0",
+    "description": "In-house plagiarism (similarity) check for conference submissions. A paper is compared with the earlier submissions of the same event and with open-access papers (OpenAlex, CORE). Two checks: text copied word for word, and sentences reworded with words of the same meaning. Only the title and keywords leave the server, never the manuscript."
+  },
+  "servers": [
+    {
+      "url": "/",
+      "description": "This server"
+    }
+  ],
+  "security": [
+    {
+      "bearerAuth": []
+    },
+    {
+      "apiKey": []
+    }
+  ],
+  "tags": [
+    {
+      "name": "Check",
+      "description": "Check papers"
+    },
+    {
+      "name": "Papers",
+      "description": "Stored submissions"
+    },
+    {
+      "name": "Service",
+      "description": "Service status"
+    }
+  ],
+  "paths": {
+    "/check": {
+      "post": {
+        "tags": [
+          "Check"
+        ],
+        "summary": "Check one paper",
+        "description": "Upload a PDF. The paper is compared with the event's earlier submissions and with open-access papers, then stored (when paperId is given) for later comparisons. Title and keywords are read from the PDF when not sent. Typical time: 1 to 10 seconds, most of it for the OpenAlex/CORE lookup (send external=false to skip it).",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "file"
+                ],
+                "properties": {
+                  "file": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "The PDF (max 40 MB by default)."
+                  },
+                  "paperId": {
+                    "type": "string",
+                    "description": "Submission id. Without it the paper is compared but not stored.",
+                    "example": "P2"
+                  },
+                  "event": {
+                    "type": "string",
+                    "description": "Event slug. Papers are only compared within one event.",
+                    "default": "default",
+                    "example": "demo"
+                  },
+                  "title": {
+                    "type": "string",
+                    "description": "Used for the OpenAlex/CORE lookup. Read from the PDF if missing."
+                  },
+                  "keywords": {
+                    "type": "string",
+                    "description": "Comma list or JSON array. Read from the PDF if missing."
+                  },
+                  "external": {
+                    "type": "string",
+                    "enum": [
+                      "true",
+                      "false"
+                    ],
+                    "default": "true",
+                    "description": "\"false\" to skip the OpenAlex/CORE lookup."
+                  }
+                }
+              }
+            },
+            "application/pdf": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              },
+              "description": "Raw PDF body; send the other fields as query parameters (?paperId=...&event=...)."
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Check result",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckResult"
+                },
+                "example": {
+                  "ai": {
+                    "score": null,
+                    "level": null,
+                    "note": "Too short for an estimate (needs 300+ words, has 89)."
+                  },
+                  "paperId": "P4",
+                  "event": "demo",
+                  "title": "Gain adaptation for unmanned aerial vehicles",
+                  "keywords": [],
+                  "score": 0,
+                  "level": "low",
+                  "words": 61,
+                  "matchedWords": 0,
+                  "fingerprints": 22,
+                  "sources": [
+                    {
+                      "title": "[Same event] Adaptive sliding mode control of quadrotor drones",
+                      "url": "paper:P1",
+                      "kind": "event",
+                      "score": 0,
+                      "sourceCoverage": 0,
+                      "matchedWords": 0,
+                      "rewordedScore": 65.6,
+                      "rewordedWords": 40,
+                      "similarity": 65.6,
+                      "passages": [],
+                      "reworded": [
+                        {
+                          "similarity": 93.3,
+                          "words": 15,
+                          "synonyms": [
+                            {
+                              "input": "regulator",
+                              "source": "controller"
+                            },
+                            {
+                              "input": "approximates",
+                              "source": "estimates"
+                            },
+                            {
+                              "input": "modifies",
+                              "source": "adjusts"
+                            },
+                            {
+                              "input": "decreases",
+                              "source": "reduces"
+                            }
+                          ],
+                          "input": [
+                            {
+                              "t": "regulator approximates",
+                              "m": 2
+                            },
+                            {
+                              "t": " the ",
+                              "m": 0
+                            },
+                            {
+                              "t": "unknown bounds online",
+                              "m": 1
+                            },
+                            {
+                              "t": " and ",
+                              "m": 0
+                            }
+                          ],
+                          "source": [
+                            {
+                              "t": "controller estimates",
+                              "m": 2
+                            },
+                            {
+                              "t": " the ",
+                              "m": 0
+                            },
+                            {
+                              "t": "unknown bounds online",
+                              "m": 1
+                            },
+                            {
+                              "t": " and ",
+                              "m": 0
+                            }
+                          ]
+                        }
+                      ]
+                    },
+                    {
+                      "title": "[Same event] Robust drone tracking with adaptive gains",
+                      "url": "paper:P2",
+                      "kind": "event",
+                      "score": 0,
+                      "sourceCoverage": 0,
+                      "matchedWords": 0,
+                      "rewordedScore": 26.2,
+                      "rewordedWords": 16,
+                      "similarity": 26.2,
+                      "passages": [],
+                      "reworded": [
+                        {
+                          "similarity": 93.8,
+                          "words": 16,
+                          "synonyms": [
+                            {
+                              "input": "article",
+                              "source": "paper"
+                            },
+                            {
+                              "input": "introduces",
+                              "source": "present"
+                            },
+                            {
+                              "input": "regulator",
+                              "source": "controller"
+                            },
+                            {
+                              "input": "ensures",
+                              "source": "guarantees"
+                            },
+                            {
+                              "input": "resilient",
+                              "source": "robust"
+                            }
+                          ],
+                          "input": [
+                            {
+                              "t": "article introduces",
+                              "m": 2
+                            },
+                            {
+                              "t": " an ",
+                              "m": 0
+                            },
+                            {
+                              "t": "adaptive sliding mode",
+                              "m": 1
+                            },
+                            {
+                              "t": " ",
+                              "m": 0
+                            }
+                          ],
+                          "source": [
+                            {
+                              "t": "paper we present",
+                              "m": 2
+                            },
+                            {
+                              "t": " an ",
+                              "m": 0
+                            },
+                            {
+                              "t": "adaptive sliding mode",
+                              "m": 1
+                            },
+                            {
+                              "t": " ",
+                              "m": 0
+                            }
+                          ]
+                        }
+                      ]
+                    }
+                  ],
+                  "reworded": {
+                    "score": 91.8,
+                    "words": 56
+                  },
+                  "similarity": {
+                    "score": 91.8,
+                    "level": "high",
+                    "words": 56
+                  },
+                  "text": "Gain adaptation for unmanned aerial vehicles. This article introduces ...",
+                  "highlights": [
+                    {
+                      "start": 51,
+                      "end": 213,
+                      "source": 1,
+                      "type": "reworded"
+                    },
+                    {
+                      "start": 219,
+                      "end": 645,
+                      "source": 0,
+                      "type": "reworded"
+                    }
+                  ],
+                  "checked": {
+                    "eventPapers": 2,
+                    "externalSources": 0
+                  },
+                  "warnings": [],
+                  "checkedAt": "2026-12-09T10:00:00.000Z"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "No PDF received (field \"file\" or raw body)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "413": {
+            "description": "File too large (MAX_PDF_MB, 40 MB by default)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "The file is not a PDF",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Too little text in the PDF (scanned PDF without OCR?)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/check/event": {
+      "post": {
+        "tags": [
+          "Check"
+        ],
+        "summary": "Compare all papers of an event with each other",
+        "description": "Returns every pair of stored papers of the event that share copied text, with the share of each paper found in the other (fingerprint containment) and the Jaccard index. Fast overview of the whole event. It sees text copied word for word only: reworded text is reported by POST /check, paper by paper.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "event"
+                ],
+                "properties": {
+                  "event": {
+                    "type": "string",
+                    "example": "demo"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Matching pairs, most similar first",
+            "content": {
+              "application/json": {
+                "example": {
+                  "event": "demo",
+                  "papers": 3,
+                  "pairs": [
+                    {
+                      "a": "P1",
+                      "aTitle": "Adaptive sliding mode control of quadrotor drones",
+                      "b": "P2",
+                      "bTitle": "Robust drone tracking with adaptive gains",
+                      "aInB": 70,
+                      "bInA": 70,
+                      "jaccard": 53.8,
+                      "level": "high"
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          }
+        }
+      }
+    },
+    "/papers/{event}/{paperId}": {
+      "delete": {
+        "tags": [
+          "Papers"
+        ],
+        "summary": "Forget a stored paper",
+        "description": "Use it for a withdrawn submission: the paper is no longer compared with new ones.",
+        "parameters": [
+          {
+            "name": "event",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "demo"
+          },
+          {
+            "name": "paperId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "example": "P2"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Removed",
+            "content": {
+              "application/json": {
+                "example": {
+                  "removed": true
+                }
+              }
+            }
+          },
+          "401": {
+            "$ref": "#/components/responses/Unauthorized"
+          },
+          "404": {
+            "description": "No such paper",
+            "content": {
+              "application/json": {
+                "example": {
+                  "removed": false
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/health": {
+      "get": {
+        "tags": [
+          "Service"
+        ],
+        "summary": "Is the service running?",
+        "security": [],
+        "responses": {
+          "200": {
+            "description": "Running",
+            "content": {
+              "application/json": {
+                "example": {
+                  "ok": true
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearerAuth": {
+        "type": "http",
+        "scheme": "bearer",
+        "description": "Authorization: Bearer <SIMILARITY_API_KEY>. Not needed for requests from the server's own computer."
+      },
+      "apiKey": {
+        "type": "apiKey",
+        "in": "header",
+        "name": "x-api-key"
+      }
+    },
+    "responses": {
+      "Unauthorized": {
+        "description": "Missing or wrong API key",
+        "content": {
+          "application/json": {
+            "example": {
+              "error": "Unauthorized"
+            }
+          }
+        }
+      }
+    },
+    "schemas": {
+      "Error": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string"
+          }
+        }
+      },
+      "Level": {
+        "type": "string",
+        "enum": [
+          "low",
+          "review",
+          "high"
+        ],
+        "description": "low < 15 %, review 15 to 30 %, high > 30 %"
+      },
+      "Segment": {
+        "type": "object",
+        "properties": {
+          "t": {
+            "type": "string",
+            "description": "Text"
+          },
+          "m": {
+            "type": "integer",
+            "enum": [
+              0,
+              1,
+              2
+            ],
+            "description": "0 not matched, 1 same word (copied), 2 other word with the same meaning"
+          }
+        }
+      },
+      "Source": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string",
+            "description": "DOI/URL, or paper:<id> for a paper of the same event"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "event",
+              "openalex",
+              "core"
+            ]
+          },
+          "score": {
+            "type": "number",
+            "description": "% of the paper copied word for word from this source"
+          },
+          "sourceCoverage": {
+            "type": "number",
+            "description": "% of the source found in the paper"
+          },
+          "matchedWords": {
+            "type": "integer"
+          },
+          "rewordedScore": {
+            "type": "number",
+            "description": "% of the paper reworded from this source"
+          },
+          "rewordedWords": {
+            "type": "integer"
+          },
+          "similarity": {
+            "type": "number",
+            "description": "score + rewordedScore"
+          },
+          "passages": {
+            "type": "array",
+            "description": "Copied passages",
+            "items": {
+              "type": "object",
+              "properties": {
+                "words": {
+                  "type": "integer"
+                },
+                "input": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Segment"
+                  }
+                },
+                "source": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Segment"
+                  }
+                }
+              }
+            }
+          },
+          "reworded": {
+            "type": "array",
+            "description": "Reworded sentences",
+            "items": {
+              "type": "object",
+              "properties": {
+                "similarity": {
+                  "type": "number",
+                  "description": "Dice similarity of the two sentences, %"
+                },
+                "words": {
+                  "type": "integer"
+                },
+                "synonyms": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "input": {
+                        "type": "string"
+                      },
+                      "source": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                },
+                "input": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Segment"
+                  }
+                },
+                "source": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/Segment"
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "CheckResult": {
+        "type": "object",
+        "properties": {
+          "paperId": {
+            "type": "string",
+            "nullable": true
+          },
+          "event": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "keywords": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "score": {
+            "type": "number",
+            "description": "% of the paper's meaningful words copied word for word"
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level"
+          },
+          "words": {
+            "type": "integer",
+            "description": "Meaningful words in the paper"
+          },
+          "matchedWords": {
+            "type": "integer"
+          },
+          "reworded": {
+            "type": "object",
+            "properties": {
+              "score": {
+                "type": "number"
+              },
+              "words": {
+                "type": "integer"
+              }
+            },
+            "description": "Words in sentences reworded from a source"
+          },
+          "similarity": {
+            "type": "object",
+            "description": "Copied + reworded: the main number to show",
+            "properties": {
+              "score": {
+                "type": "number"
+              },
+              "level": {
+                "$ref": "#/components/schemas/Level"
+              },
+              "words": {
+                "type": "integer"
+              }
+            }
+          },
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            }
+          },
+          "text": {
+            "type": "string",
+            "description": "Extracted paper text (references removed)"
+          },
+          "highlights": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "integer"
+                },
+                "end": {
+                  "type": "integer"
+                },
+                "source": {
+                  "type": "integer",
+                  "description": "Index in sources"
+                },
+                "type": {
+                  "type": "string",
+                  "enum": [
+                    "copy",
+                    "reworded"
+                  ]
+                }
+              }
+            }
+          },
+          "ai": {
+            "type": "object",
+            "description": "AI-style estimate: a hint from writing style, not proof",
+            "properties": {
+              "score": {
+                "type": "number",
+                "nullable": true
+              },
+              "level": {
+                "type": "string"
+              },
+              "note": {
+                "type": "string"
+              }
+            }
+          },
+          "checked": {
+            "type": "object",
+            "properties": {
+              "eventPapers": {
+                "type": "integer"
+              },
+              "externalSources": {
+                "type": "integer"
+              }
+            }
+          },
+          "warnings": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "checkedAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      }
+    }
+  }
+}
